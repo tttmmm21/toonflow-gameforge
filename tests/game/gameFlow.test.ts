@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildGameWorkspaceKey, createDefaultGameFlowData, gameFlowDataSchema, validateGameGraph } from "../../src/game/gameFlow";
+import { buildGameWorkspaceKey, createDefaultGameFlowData, gameFlowDataSchema, updateGameNodeVideo, validateGameGraph } from "../../src/game/gameFlow";
 
 describe("gameFlowDataSchema", () => {
   it("uses a game-specific workspace key", () => {
@@ -61,5 +61,19 @@ describe("validateGameGraph", () => {
     });
     assert.equal(issues.some((issue) => issue.code === "EDGE_TARGET_MISSING"), true);
     assert.equal(issues.some((issue) => issue.code === "EDGE_CHOICE_EMPTY"), true);
+  });
+});
+
+describe("updateGameNodeVideo", () => {
+  it("updates one game node with a generated video id", () => {
+    const flow = createDefaultGameFlowData({
+      gameNodes: [{ id: "n1", title: "节点", storyText: "剧情", cgDesc: "画面", cgPrompt: "prompt", state: "未生成" }],
+    });
+
+    const next = updateGameNodeVideo(flow, "n1", { videoId: 7, trackId: 9, state: "生成中" });
+
+    assert.equal(next.gameNodes[0].videoId, 7);
+    assert.equal(next.gameNodes[0].trackId, 9);
+    assert.equal(next.gameNodes[0].state, "生成中");
   });
 });

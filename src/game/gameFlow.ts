@@ -55,6 +55,7 @@ export const gameFlowDataSchema = z.object({
 export type GameFlowData = z.infer<typeof gameFlowDataSchema>;
 export type GameNode = z.infer<typeof gameNodeSchema>;
 export type GameEdge = z.infer<typeof gameEdgeSchema>;
+export type GameNodeVideoPatch = Partial<Pick<GameNode, "videoId" | "trackId" | "videoUrl" | "state" | "reason">>;
 
 export type GameGraphIssueCode =
   | "ENTRY_NODE_MISSING"
@@ -121,4 +122,11 @@ export function validateGameGraph(flow: GameFlowData): GameGraphIssue[] {
   }
 
   return issues;
+}
+
+export function updateGameNodeVideo(flow: GameFlowData, nodeId: string, patch: GameNodeVideoPatch): GameFlowData {
+  return createDefaultGameFlowData({
+    ...flow,
+    gameNodes: flow.gameNodes.map((node) => (node.id === nodeId ? { ...node, ...patch } : node)),
+  });
 }
