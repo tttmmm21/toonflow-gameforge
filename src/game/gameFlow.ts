@@ -86,6 +86,10 @@ export function parseGameFlowData(raw: unknown): GameFlowData {
   return gameFlowDataSchema.parse(raw ?? createDefaultGameFlowData());
 }
 
+export function buildGameWorkspaceKey(): string {
+  return "gameProductionAgent";
+}
+
 export function validateGameGraph(flow: GameFlowData): GameGraphIssue[] {
   const issues: GameGraphIssue[] = [];
   const nodeIds = new Set<string>();

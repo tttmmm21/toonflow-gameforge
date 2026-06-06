@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createDefaultGameFlowData, gameFlowDataSchema, validateGameGraph } from "../../src/game/gameFlow";
+import { buildGameWorkspaceKey, createDefaultGameFlowData, gameFlowDataSchema, validateGameGraph } from "../../src/game/gameFlow";
 
 describe("gameFlowDataSchema", () => {
+  it("uses a game-specific workspace key", () => {
+    assert.equal(buildGameWorkspaceKey(), "gameProductionAgent");
+  });
+
   it("creates an empty valid game flow", () => {
     const flow = createDefaultGameFlowData();
     assert.equal(flow.gameDesign, "");
