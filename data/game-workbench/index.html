@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>游戏生成工作台</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101214;
+      --panel: #181d22;
+      --panel-2: #20262d;
+      --line: #333b44;
+      --text: #f4f7fa;
+      --muted: #a9b3be;
+      --accent: #5dd6b3;
+      --accent-2: #f4c95d;
+      --danger: #ff7a7a;
+      --shadow: 0 18px 52px rgb(0 0 0 / 32%);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, "Microsoft YaHei", system-ui, sans-serif;
+      background:
+        linear-gradient(135deg, rgb(93 214 179 / 10%), transparent 34%),
+        linear-gradient(315deg, rgb(244 201 93 / 12%), transparent 30%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    button, input, textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--text);
+      background: var(--panel-2);
+      padding: 9px 12px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    button.primary {
+      border-color: rgb(93 214 179 / 70%);
+      background: #1d4f45;
+    }
+
+    button.warn {
+      border-color: rgb(255 122 122 / 60%);
+      color: #ffd7d7;
+    }
+
+    input, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--text);
+      background: #11161a;
+      padding: 10px 11px;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 104px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .topbar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      background: rgb(16 18 20 / 86%);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 180px;
+    }
+
+    .brand strong {
+      font-size: 17px;
+      letter-spacing: 0;
+    }
+
+    .brand span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .id-field {
+      width: 118px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 14px;
+      padding: 14px;
+      min-height: 0;
+    }
+
+    .canvas-shell, .inspector {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgb(24 29 34 / 88%);
+      box-shadow: var(--shadow);
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .canvas-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .canvas {
+      position: relative;
+      min-height: calc(100vh - 106px);
+      overflow: auto;
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 32px 32px;
+      background-color: #12171b;
+    }
+
+    .graph-layer {
+      position: relative;
+      width: 1280px;
+      min-height: 760px;
+    }
+
+    svg.arrows {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 760px;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .node-card {
+      position: absolute;
+      width: 220px;
+      min-height: 132px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #1c232a;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 12px 30px rgb(0 0 0 / 22%);
+    }
+
+    .node-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgb(93 214 179 / 20%), 0 16px 40px rgb(0 0 0 / 32%);
+    }
+
+    .node-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .badge {
+      flex: 0 0 auto;
+      border: 1px solid rgb(244 201 93 / 50%);
+      color: var(--accent-2);
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .node-text {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .node-meta {
+      color: #8ddfca;
+      font-size: 12px;
+    }
+
+    .inspector {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .inspector-head {
+      padding: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .inspector-head strong {
+      display: block;
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+
+    .inspector-head span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .form {
+      padding: 14px;
+      overflow: auto;
+      display: grid;
+      align-content: start;
+      gap: 13px;
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    label span {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .footer {
+      display: grid;
+      gap: 8px;
+      padding: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .empty {
+      padding: 18px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    @media (max-width: 920px) {
+      .topbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .controls {
+        justify-content: flex-start;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .canvas {
+        min-height: 520px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <strong>游戏生成工作台</strong>
+        <span>节点剧情、玩家选项、视频 CG、可试玩导出</span>
+      </div>
+      <div class="controls">
+        <input class="id-field" id="projectId" type="number" min="1" value="1" aria-label="项目 ID" />
+        <input class="id-field" id="gameId" type="number" min="0" value="0" aria-label="游戏 ID" />
+        <button id="loadBtn" type="button">加载</button>
+        <button id="addNodeBtn" type="button">新增节点</button>
+        <button id="addEdgeBtn" type="button">连接节点</button>
+        <button id="saveBtn" class="primary" type="button">保存</button>
+        <button id="exportBtn" type="button">导出</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="canvas-shell">
+        <div class="canvas-toolbar">
+          <div class="status" id="status">准备就绪</div>
+          <button id="autoLayoutBtn" type="button">自动排列</button>
+        </div>
+        <div class="canvas">
+          <div class="graph-layer" id="graphLayer">
+            <svg class="arrows" id="arrows" aria-hidden="true">
+              <defs>
+                <marker id="arrowHead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                  <path d="M0,0 L0,6 L9,3 z" fill="#5dd6b3"></path>
+                </marker>
+              </defs>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <aside class="inspector">
+        <div class="inspector-head">
+          <strong>节点编辑</strong>
+          <span id="selectedHint">请选择一个游戏节点</span>
+        </div>
+        <div class="form" id="editor"></div>
+        <div class="footer">
+          <button id="deleteNodeBtn" class="warn" type="button">删除当前节点</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const state = {
+      flow: {
+        gameDesign: "",
+        nodeGraphPlan: "",
+        assets: [],
+        gameNodes: [],
+        gameEdges: [],
+        entryNodeId: null
+      },
+      selectedNodeId: null
+    };
+
+    const els = {
+      projectId: document.getElementById("projectId"),
+      gameId: document.getElementById("gameId"),
+      loadBtn: document.getElementById("loadBtn"),
+      addNodeBtn: document.getElementById("addNodeBtn"),
+      addEdgeBtn: document.getElementById("addEdgeBtn"),
+      saveBtn: document.getElementById("saveBtn"),
+      exportBtn: document.getElementById("exportBtn"),
+      autoLayoutBtn: document.getElementById("autoLayoutBtn"),
+      deleteNodeBtn: document.getElementById("deleteNodeBtn"),
+      graphLayer: document.getElementById("graphLayer"),
+      arrows: document.getElementById("arrows"),
+      editor: document.getElementById("editor"),
+      status: document.getElementById("status"),
+      selectedHint: document.getElementById("selectedHint")
+    };
+
+    function setStatus(text, isError = false) {
+      els.status.textContent = text;
+      els.status.style.color = isError ? "var(--danger)" : "var(--muted)";
+    }
+
+    function requestBody(extra = {}) {
+      return {
+        projectId: Number(els.projectId.value || 1),
+        gameId: Number(els.gameId.value || 0),
+        ...extra
+      };
+    }
+
+    async function postJson(url, body) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const payload = await response.json();
+      if (!response.ok || payload.code >= 400) {
+        throw new Error(payload.message || payload.errors?.join("；") || "请求失败");
+      }
+      return payload.data;
+    }
+
+    function nodePosition(node, index) {
+      if (node.position) return node.position;
+      return {
+        x: 90 + (index % 4) * 280,
+        y: 90 + Math.floor(index / 4) * 190
+      };
+    }
+
+    function normalizeFlow(flow) {
+      state.flow = {
+        gameDesign: flow.gameDesign || "",
+        nodeGraphPlan: flow.nodeGraphPlan || "",
+        assets: Array.isArray(flow.assets) ? flow.assets : [],
+        gameNodes: Array.isArray(flow.gameNodes) ? flow.gameNodes : [],
+        gameEdges: Array.isArray(flow.gameEdges) ? flow.gameEdges : [],
+        entryNodeId: flow.entryNodeId || null,
+        exportInfo: flow.exportInfo
+      };
+      if (!state.selectedNodeId && state.flow.gameNodes[0]) {
+        state.selectedNodeId = state.flow.gameNodes[0].id;
+      }
+    }
+
+    function getSelectedNode() {
+      return state.flow.gameNodes.find((node) => node.id === state.selectedNodeId) || null;
+    }
+
+    function escapeText(text) {
+      return String(text ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char]);
+    }
+
+    function renderGraph() {
+      els.graphLayer.querySelectorAll(".node-card").forEach((node) => node.remove());
+      els.arrows.querySelectorAll("path.edge").forEach((edge) => edge.remove());
+
+      state.flow.gameEdges.forEach((edge) => {
+        const source = state.flow.gameNodes.find((node) => node.id === edge.source);
+        const target = state.flow.gameNodes.find((node) => node.id === edge.target);
+        if (!source || !target) return;
+
+        const sourcePos = nodePosition(source, state.flow.gameNodes.indexOf(source));
+        const targetPos = nodePosition(target, state.flow.gameNodes.indexOf(target));
+        const startX = sourcePos.x + 220;
+        const startY = sourcePos.y + 66;
+        const endX = targetPos.x;
+        const endY = targetPos.y + 66;
+        const midX = Math.max(startX + 50, (startX + endX) / 2);
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("class", "edge");
+        path.setAttribute("d", `M ${startX} ${startY} C ${midX} ${startY}, ${midX} ${endY}, ${endX} ${endY}`);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "#5dd6b3");
+        path.setAttribute("stroke-width", "2");
+        path.setAttribute("marker-end", "url(#arrowHead)");
+        path.setAttribute("opacity", "0.8");
+        els.arrows.appendChild(path);
+      });
+
+      state.flow.gameNodes.forEach((node, index) => {
+        const pos = nodePosition(node, index);
+        node.position = pos;
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "node-card" + (node.id === state.selectedNodeId ? " selected" : "");
+        card.style.left = `${pos.x}px`;
+        card.style.top = `${pos.y}px`;
+        card.innerHTML = `
+          <div class="node-title">
+            <span>${escapeText(node.title)}</span>
+            ${state.flow.entryNodeId === node.id ? '<span class="badge">入口</span>' : ""}
+          </div>
+          <div class="node-text">${escapeText(node.storyText)}</div>
+          <div class="node-meta">${escapeText(node.state || "未生成")} · ${state.flow.gameEdges.filter((edge) => edge.source === node.id).length} 个选项</div>
+        `;
+        card.addEventListener("click", () => {
+          state.selectedNodeId = node.id;
+          render();
+        });
+        els.graphLayer.appendChild(card);
+      });
+    }
+
+    function renderEditor() {
+      const node = getSelectedNode();
+      if (!node) {
+        els.selectedHint.textContent = "请选择一个游戏节点";
+        els.editor.innerHTML = '<div class="empty">还没有可编辑节点。点击“新增节点”开始。</div>';
+        return;
+      }
+
+      els.selectedHint.textContent = node.id;
+      els.editor.innerHTML = `
+        <label><span>标题</span><input id="editTitle" value="${escapeText(node.title)}" /></label>
+        <label><span>剧情文本</span><textarea id="editStory">${escapeText(node.storyText)}</textarea></label>
+        <label><span>CG 画面描述</span><textarea id="editCgDesc">${escapeText(node.cgDesc)}</textarea></label>
+        <label><span>视频生成提示词</span><textarea id="editCgPrompt">${escapeText(node.cgPrompt)}</textarea></label>
+        <div class="row">
+          <label><span>X</span><input id="editX" type="number" value="${Number(node.position?.x || 0)}" /></label>
+          <label><span>Y</span><input id="editY" type="number" value="${Number(node.position?.y || 0)}" /></label>
+        </div>
+        <label><span>视频地址</span><input id="editVideoUrl" value="${escapeText(node.videoUrl || "")}" /></label>
+        <label><span>选项</span><textarea id="editChoices">${escapeText(getChoiceText(node.id))}</textarea></label>
+        <button id="setEntryBtn" type="button">设为入口节点</button>
+      `;
+
+      const bind = (id, apply) => {
+        const input = document.getElementById(id);
+        input.addEventListener("input", () => {
+          apply(input.value);
+          renderGraph();
+        });
+      };
+
+      bind("editTitle", (value) => node.title = value);
+      bind("editStory", (value) => node.storyText = value);
+      bind("editCgDesc", (value) => node.cgDesc = value);
+      bind("editCgPrompt", (value) => node.cgPrompt = value);
+      bind("editVideoUrl", (value) => node.videoUrl = value || undefined);
+      bind("editX", (value) => node.position = { ...(node.position || { x: 0, y: 0 }), x: Number(value || 0) });
+      bind("editY", (value) => node.position = { ...(node.position || { x: 0, y: 0 }), y: Number(value || 0) });
+
+      document.getElementById("editChoices").addEventListener("change", (event) => {
+        applyChoiceText(node.id, event.target.value);
+        renderGraph();
+      });
+      document.getElementById("setEntryBtn").addEventListener("click", () => {
+        state.flow.entryNodeId = node.id;
+        render();
+      });
+    }
+
+    function getChoiceText(nodeId) {
+      return state.flow.gameEdges
+        .filter((edge) => edge.source === nodeId)
+        .map((edge) => `${edge.choiceText} -> ${edge.target}`)
+        .join("\n");
+    }
+
+    function applyChoiceText(nodeId, rawText) {
+      const otherEdges = state.flow.gameEdges.filter((edge) => edge.source !== nodeId);
+      const nextEdges = rawText
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line, index) => {
+          const [choiceText, targetRaw] = line.split("->").map((part) => part.trim());
+          return {
+            id: `${nodeId}-choice-${index + 1}`,
+            source: nodeId,
+            target: targetRaw || nodeId,
+            choiceText: choiceText || "继续"
+          };
+        });
+      state.flow.gameEdges = [...otherEdges, ...nextEdges];
+    }
+
+    function render() {
+      renderGraph();
+      renderEditor();
+    }
+
+    function addNode() {
+      const id = `node-${Date.now()}`;
+      const index = state.flow.gameNodes.length;
+      state.flow.gameNodes.push({
+        id,
+        title: `剧情节点 ${index + 1}`,
+        storyText: "这里写玩家看到的剧情。",
+        cgDesc: "这里写画面描述。",
+        cgPrompt: "cinematic game scene",
+        state: "未生成",
+        position: {
+          x: 90 + (index % 4) * 280,
+          y: 90 + Math.floor(index / 4) * 190
+        }
+      });
+      if (!state.flow.entryNodeId) state.flow.entryNodeId = id;
+      state.selectedNodeId = id;
+      render();
+    }
+
+    function addEdge() {
+      const node = getSelectedNode();
+      if (!node) return setStatus("请先选择起点节点", true);
+      const target = state.flow.gameNodes.find((item) => item.id !== node.id) || node;
+      state.flow.gameEdges.push({
+        id: `edge-${Date.now()}`,
+        source: node.id,
+        target: target.id,
+        choiceText: "继续"
+      });
+      render();
+    }
+
+    function deleteNode() {
+      const node = getSelectedNode();
+      if (!node) return;
+      state.flow.gameNodes = state.flow.gameNodes.filter((item) => item.id !== node.id);
+      state.flow.gameEdges = state.flow.gameEdges.filter((edge) => edge.source !== node.id && edge.target !== node.id);
+      if (state.flow.entryNodeId === node.id) state.flow.entryNodeId = state.flow.gameNodes[0]?.id || null;
+      state.selectedNodeId = state.flow.gameNodes[0]?.id || null;
+      render();
+    }
+
+    function autoLayout() {
+      state.flow.gameNodes.forEach((node, index) => {
+        node.position = {
+          x: 90 + (index % 4) * 280,
+          y: 90 + Math.floor(index / 4) * 190
+        };
+      });
+      render();
+    }
+
+    async function loadFlow() {
+      try {
+        setStatus("正在加载游戏数据...");
+        const flow = await postJson("/api/game/getGameFlowData", requestBody());
+        normalizeFlow(flow);
+        render();
+        setStatus("游戏数据已加载");
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    async function saveFlow() {
+      try {
+        setStatus("正在保存...");
+        const result = await postJson("/api/game/saveGameFlowData", requestBody({ data: state.flow, allowGraphIssues: true }));
+        const issues = result.graphIssues?.length || 0;
+        setStatus(issues ? `已保存，存在 ${issues} 个图校验提醒` : "已保存");
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    async function exportGame() {
+      try {
+        setStatus("正在导出...");
+        const result = await postJson("/api/game/exportPlayableGame", requestBody());
+        setStatus(`已导出：${result.htmlPath}`);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    els.loadBtn.addEventListener("click", loadFlow);
+    els.addNodeBtn.addEventListener("click", addNode);
+    els.addEdgeBtn.addEventListener("click", addEdge);
+    els.saveBtn.addEventListener("click", saveFlow);
+    els.exportBtn.addEventListener("click", exportGame);
+    els.autoLayoutBtn.addEventListener("click", autoLayout);
+    els.deleteNodeBtn.addEventListener("click", deleteNode);
+
+    render();
+  </script>
+</body>
+</html>
